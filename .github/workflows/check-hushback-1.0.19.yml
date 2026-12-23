@@ -49,3 +49,4 @@ jobs:
             $version = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart)"
             if ($version -ne $expected) { throw "Invalid installed version $version" }
             Write-Output "Clean installation OK HUSHBACK $app $version"
+          }
