@@ -65,7 +65,7 @@ jobs:
           sha256sum --strict -c SHA256SUMS.txt
           test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v1.0.18
           gh release create v1.0.19 --target "$GITHUB_SHA" --draft --title 'HUSHBACK Companion 1.0.19 et Launcher 0.2.2' --notes-file notes.md ./*.exe SHA256SUMS.txt
-          gh release view v1.0.19 --json assets --jq '.assets[] | [.name, .size, .digest] | @tsv' > remote.tsv
+          gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v1.0.19" and .draft == true) | .assets[] | [.name, .size, .digest] | @tsv' > remote.tsv
           for file in ./*.exe SHA256SUMS.txt; do
             name=$(basename "$file")
             bytes=$(stat -c %s "$file")
