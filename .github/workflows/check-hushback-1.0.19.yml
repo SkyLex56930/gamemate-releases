@@ -1,0 +1,51 @@
+name: Check public HUSHBACK 1.0.19 downloads
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-hushback-1.0.19.yml']
+permissions: {}
+jobs:
+  public-downloads:
+    if: github.repository == 'SkyLex56930/gamemate-releases'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - name: Check anonymous downloads with Windows PowerShell
+        shell: powershell
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $ErrorActionPreference = 'Stop'
+          $headers = @{'User-Agent'='HUSHBACK-Launcher';'Accept'='application/vnd.github+json';'Cache-Control'='no-cache'}
+          $api = 'https://api.github.com/repos/SkyLex56930/gamemate-releases/releases/latest'
+          $release = Invoke-RestMethod -Headers $headers -Uri $api
+          if ($release.tag_name -ne 'v1.0.19' -or $release.prerelease -or $release.draft) { throw 'Unexpected release' }
+          $checks = @{
+            'HUSHBACK.Companion_x64-setup.exe' = '4a7c69648ae18bf08b7e430e4c9fd87adc1c770e145b2cadb187e31304b8eebd'
+            'GameMate.Companion_x64-setup.exe' = '4a7c69648ae18bf08b7e430e4c9fd87adc1c770e145b2cadb187e31304b8eebd'
+            'launcher_x64-setup.exe' = 'c95adb3bf962fe60f29e95885d586135d60cd7c7b6df1e74f26c4ff797c6e2f8'
+          }
+          foreach ($name in $checks.Keys) {
+            $asset = $release.assets | Where-Object { $_.name -ceq $name } | Select-Object -First 1
+            if ($asset.digest -ne ('sha256:' + $checks[$name])) { throw "Asset mismatch: $name" }
+            $url = $asset.browser_download_url
+            if ($url -cne "https://github.com/SkyLex56930/gamemate-releases/releases/download/v1.0.19/$name") { throw "Unexpected URL: $name" }
+            if ($name -eq 'launcher_x64-setup.exe') {
+              $url = 'https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/launcher_x64-setup.exe'
+            }
+            Invoke-WebRequest -Uri $url -OutFile $name
+            if ((Get-FileHash $name -Algorithm SHA256).Hash -ne $checks[$name]) { throw "Unexpected hash: $name" }
+            Write-Output "Public download OK $name"
+          }
+      - name: Check default installation paths on a fresh machine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($app in @('Launcher','Companion')) {
+            $name = if ($app -eq 'Launcher') { 'launcher_x64-setup.exe' } else { 'HUSHBACK.Companion_x64-setup.exe' }
+            $expected = if ($app -eq 'Launcher') { '0.2.2' } else { '1.0.19' }
+            $proc = Start-Process -FilePath (Resolve-Path $name).Path -ArgumentList '/S' -PassThru
+            if (-not $proc.WaitForExit(120000) -or $proc.ExitCode -ne 0) { throw "Setup failed for $app" }
+            $info = (Get-Item "$env:LOCALAPPDATA\HUSHBACK $app\$app.exe").VersionInfo
+            $version = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart)"
+            if ($version -ne $expected) { throw "Invalid installed version $version" }
+            Write-Output "Clean installation OK HUSHBACK $app $version"
