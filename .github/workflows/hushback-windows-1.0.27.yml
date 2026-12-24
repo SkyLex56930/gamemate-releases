@@ -1,0 +1,78 @@
+name: HUSHBACK Windows 1.0.27
+on:
+  push:
+    branches: [main]
+    paths: ['windows/v1.0.27.json']
+permissions: {}
+concurrency:
+  group: hushback-windows-1-0-27
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'SkyLex56930/gamemate-releases' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch the pinned public sources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Invoke-RestMethod "https://raw.githubusercontent.com/SkyLex56930/gamemate-releases/$env:GITHUB_SHA/windows/v1.0.27.json"
+          if ($manifest.source -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid source commit' }
+          git init .
+          git remote add origin https://github.com/SkyLex56930/gamemate.git
+          git fetch --no-tags --depth 1 origin $manifest.source
+          git checkout --detach FETCH_HEAD
+          if ((git rev-parse HEAD) -cne $manifest.source) { throw 'Unexpected revision' }
+          if ($manifest.client -cnotmatch '^sb_publishable_[a-zA-Z0-9_-]+$') { throw 'Expected a public client key' }
+          $env:VITE_SUPABASE_URL = 'https://nkbolxajtgsblwcwxlfm.supabase.co'
+          $env:VITE_SUPABASE_PUBLISHABLE_KEY = $manifest.client
+          ./distribution/windows.ps1
+      - name: Save tested installers
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows
+          path: release/*
+          if-no-files-found: error
+          retention-days: 3
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows
+          path: windows
+      - name: Publish only a complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd windows
+          for file in GameMate.Companion_x64-setup.exe HUSHBACK.Companion_x64-setup.exe launcher_x64-setup.exe; do
+            test -s "$file"
+          done
+          cmp GameMate.Companion_x64-setup.exe HUSHBACK.Companion_x64-setup.exe
+          sha256sum --strict -c SHA256SUMS.txt
+          previous=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          test "$previous" = v1.0.26
+          gh release create v1.0.27 --target "$GITHUB_SHA" --draft --title 'HUSHBACK Companion 1.0.27 et Launcher 0.2.3' --notes-file notes.md ./*.exe SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v1.0.27" and .draft == true) | .assets[] | [.name, .size, .digest] | @tsv' > remote.tsv
+          for file in ./*.exe SHA256SUMS.txt; do
+            name=$(basename "$file")
+            bytes=$(stat -c %s "$file")
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            grep -Fxq "$(printf '%s\t%s\tsha256:%s' "$name" "$bytes" "$hash")" remote.tsv
+          done
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$previous"
+          gh release edit v1.0.27 --draft=false --latest
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v1.0.27
