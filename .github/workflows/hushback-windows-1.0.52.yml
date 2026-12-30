@@ -6,12 +6,12 @@ on:
 permissions: {}
 concurrency:
   group: hushback-windows-1-0-52
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   package:
     if: github.repository == 'SkyLex56930/gamemate-releases' && github.ref == 'refs/heads/main'
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 50
     permissions:
       contents: read
