@@ -1,12 +1,10 @@
 name: Check public HUSHBACK 1.0.19 downloads
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/check-hushback-1.0.19.yml']
+  workflow_dispatch:
 permissions: {}
 jobs:
   public-downloads:
-    if: github.repository == 'SkyLex56930/gamemate-releases'
+    if: github.repository == 'SkyLex56930/hushback-releases'
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
@@ -16,7 +14,7 @@ jobs:
           $ProgressPreference = 'SilentlyContinue'
           $ErrorActionPreference = 'Stop'
           $headers = @{'User-Agent'='HUSHBACK-Launcher';'Accept'='application/vnd.github+json';'Cache-Control'='no-cache'}
-          $api = 'https://api.github.com/repos/SkyLex56930/gamemate-releases/releases/latest'
+          $api = 'https://api.github.com/repos/SkyLex56930/hushback-releases/releases/tags/v1.0.19'
           $release = Invoke-RestMethod -Headers $headers -Uri $api
           if ($release.tag_name -ne 'v1.0.19' -or $release.prerelease -or $release.draft) { throw 'Unexpected release' }
           $checks = @{
@@ -28,10 +26,7 @@ jobs:
             $asset = $release.assets | Where-Object { $_.name -ceq $name } | Select-Object -First 1
             if ($asset.digest -ne ('sha256:' + $checks[$name])) { throw "Asset mismatch: $name" }
             $url = $asset.browser_download_url
-            if ($url -cne "https://github.com/SkyLex56930/gamemate-releases/releases/download/v1.0.19/$name") { throw "Unexpected URL: $name" }
-            if ($name -eq 'launcher_x64-setup.exe') {
-              $url = 'https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/launcher_x64-setup.exe'
-            }
+            if ($url -cne "https://github.com/SkyLex56930/hushback-releases/releases/download/v1.0.19/$name") { throw "Unexpected URL: $name" }
             Invoke-WebRequest -Uri $url -OutFile $name
             if ((Get-FileHash $name -Algorithm SHA256).Hash -ne $checks[$name]) { throw "Unexpected hash: $name" }
             Write-Output "Public download OK $name"

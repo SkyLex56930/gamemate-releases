@@ -1,6 +1,6 @@
 # HUSHBACK pour Windows
 
-[Télécharger le lanceur Windows x64](https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/launcher_x64-setup.exe) · [Voir les versions](https://github.com/SkyLex56930/gamemate-releases/releases) · [Site officiel](https://hushback.app)
+[Télécharger le lanceur Windows x64](https://github.com/SkyLex56930/hushback-releases/releases/latest/download/launcher_x64-setup.exe) · [Voir les versions](https://github.com/SkyLex56930/hushback-releases/releases) · [Site officiel](https://hushback.app)
 
 ## Installation
 
@@ -8,7 +8,7 @@
 2. Installe HUSHBACK Companion depuis le lanceur.
 3. Connecte-toi avec ton compte HUSHBACK ou crée un compte.
 
-Tu as déjà Companion ? Utilise la recherche de mises à jour dans l’application. Pour une installation manuelle, ferme Companion et télécharge [le dernier installateur](https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/HUSHBACK.Companion_x64-setup.exe).
+Tu as déjà Companion ? Utilise la recherche de mises à jour dans l’application. Pour une installation manuelle, ferme Companion et télécharge [le dernier installateur](https://github.com/SkyLex56930/hushback-releases/releases/latest/download/HUSHBACK.Companion_x64-setup.exe).
 
 ## Fichiers disponibles
 

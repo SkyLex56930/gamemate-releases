@@ -20,7 +20,7 @@ jobs:
           import re
           import urllib.request
           
-          repo = "SkyLex56930/gamemate-releases"
+          repo = "SkyLex56930/hushback-releases"
           base = f"https://github.com/{repo}/releases/latest/download/"
           with urllib.request.urlopen(f"https://api.github.com/repos/{repo}/releases/latest", timeout=30) as response:
               latest = json.load(response)
