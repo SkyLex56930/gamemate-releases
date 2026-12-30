@@ -1,0 +1,51 @@
+name: Téléchargements Windows
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/downloads.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Vérifier les téléchargements publics et leurs empreintes
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import re
+          import urllib.request
+          
+          repo = "SkyLex56930/gamemate-releases"
+          base = f"https://github.com/{repo}/releases/latest/download/"
+          with urllib.request.urlopen(f"https://api.github.com/repos/{repo}/releases/latest", timeout=30) as response:
+              latest = json.load(response)
+          tag = latest["tag_name"]
+          if latest["draft"] or latest["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+              raise ValueError("Version publique inattendue")
+          
+          assets = {asset["name"]: asset for asset in latest["assets"]}
+          names = ("launcher_x64-setup.exe", "HUSHBACK.Companion_x64-setup.exe", "GameMate.Companion_x64-setup.exe")
+          digests = {}
+          for name in (*names, "SHA256SUMS.txt"):
+              asset = assets[name]
+              if not 0 < asset["size"] <= 100_000_000:
+                  raise ValueError(name)
+              with urllib.request.urlopen(base + name, timeout=90) as response:
+                  data = response.read(asset["size"] + 1)
+              digest = hashlib.sha256(data).hexdigest()
+              if len(data) != asset["size"] or asset["digest"] != "sha256:" + digest:
+                  raise ValueError(name)
+              if name in names:
+                  digests[name] = digest
+              else:
+                  expected = sorted(f"{digests[item]}  {item}" for item in names)
+                  if sorted(data.decode("ascii").splitlines()) != expected:
+                      raise ValueError("Empreintes incohérentes")
+              print(tag, name, "OK")
+          if digests[names[1]] != digests[names[2]]:
+              raise ValueError("Les deux installateurs de Companion diffèrent")
